@@ -1,0 +1,5 @@
+*.o
+*.elf
+*.dol
+*.map
+test/sim_test

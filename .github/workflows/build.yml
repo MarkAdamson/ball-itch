@@ -1,0 +1,26 @@
+name: build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Simulation tests
+        run: make -C test
+
+  gamecube:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitppc:latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build .dol
+        run: make
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ball-itch-dol
+          path: ball-itch.dol
