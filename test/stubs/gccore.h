@@ -47,8 +47,6 @@ void VIDEO_SetNextFramebuffer(void *fb);
 void VIDEO_SetBlack(int black);
 void VIDEO_Flush(void);
 void VIDEO_WaitVSync(void);
-u64 gettime(void);
-u64 ticks_to_microsecs(u64 ticks);
 
 /* pad */
 #define PAD_BUTTON_A 0x0100

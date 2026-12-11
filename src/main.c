@@ -9,6 +9,7 @@
  */
 
 #include <gccore.h>
+#include <ogc/lwp_watchdog.h>
 #include <stdlib.h>
 
 #include "camera.h"

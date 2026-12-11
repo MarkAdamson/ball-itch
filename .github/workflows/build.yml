@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build .dol
-        run: make
+        run: make -k
       - uses: actions/upload-artifact@v4
         with:
           name: ball-itch-dol
