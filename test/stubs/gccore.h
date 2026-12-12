@@ -46,6 +46,9 @@ void VIDEO_Configure(GXRModeObj *rmode);
 void VIDEO_SetNextFramebuffer(void *fb);
 void VIDEO_SetBlack(int black);
 void VIDEO_Flush(void);
+void VIDEO_ClearFrameBuffer(GXRModeObj *rmode, void *fb, u32 color);
+#define COLOR_BLACK 0x00800080
+#define COLOR_RED 0x4C544CFF
 void VIDEO_WaitVSync(void);
 
 /* pad */

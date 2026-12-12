@@ -17,11 +17,30 @@
 #define FIFO_SIZE (256 * 1024)
 #define ELL_SEG 48
 
+/* Boot diagnostic for real hardware. With this on, startup shows solid colours
+ * for about a second each before the game appears:
+ *   RED    video output works (drawn straight to the framebuffer, no GX)
+ *   GREEN  the GPU can render and copy to the framebuffer
+ *   then   the game
+ * Whichever colour is the last one you see tells us where it stops.
+ * Set to 0 once video is confirmed working. */
+#define BOOT_DIAG 1
+#define DIAG_FRAMES 90
+
 static GXRModeObj *rmode;
 static void *xfb[2] = { NULL, NULL };
 static int fb = 0;
 
 static const GXColor COL_SKY = { 120, 170, 225, 255 };
+#if BOOT_DIAG
+static const GXColor COL_DIAG_GREEN = { 0, 200, 0, 255 };
+
+static void diag_wait(int frames)
+{
+    while (frames-- > 0)
+        VIDEO_WaitVSync();
+}
+#endif
 static const GXColor COL_SURROUND = { 46, 92, 52, 255 };
 static const GXColor COL_PITCH = { 74, 140, 70, 255 };
 static const GXColor COL_GRID = { 62, 120, 60, 255 };
@@ -145,12 +164,22 @@ void render_init(void)
     xfb[0] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
     xfb[1] = MEM_K0_TO_K1(SYS_AllocateFramebuffer(rmode));
     VIDEO_Configure(rmode);
+    /* Framebuffer memory starts with whatever was there before. Clear it so
+     * garbage is never shown. */
+    VIDEO_ClearFrameBuffer(rmode, xfb[0], COLOR_BLACK);
+    VIDEO_ClearFrameBuffer(rmode, xfb[1], COLOR_BLACK);
     VIDEO_SetNextFramebuffer(xfb[fb]);
     VIDEO_SetBlack(FALSE);
     VIDEO_Flush();
     VIDEO_WaitVSync();
     if (rmode->viTVMode & VI_NON_INTERLACE)
         VIDEO_WaitVSync();
+
+#if BOOT_DIAG
+    VIDEO_ClearFrameBuffer(rmode, xfb[0], COLOR_RED);
+    VIDEO_Flush();
+    diag_wait(DIAG_FRAMES);
+#endif
 
     fifo = memalign(32, FIFO_SIZE);
     memset(fifo, 0, FIFO_SIZE);
@@ -186,6 +215,19 @@ void render_init(void)
     GX_SetNumTexGens(0);
     GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
     GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+
+#if BOOT_DIAG
+    /* The first copy shows stale EFB contents and clears it to green; the
+     * second shows the green. */
+    GX_SetCopyClear(COL_DIAG_GREEN, GX_MAX_Z24);
+    GX_CopyDisp(xfb[0], GX_TRUE);
+    GX_CopyDisp(xfb[0], GX_TRUE);
+    GX_DrawDone();
+    VIDEO_SetNextFramebuffer(xfb[0]);
+    VIDEO_Flush();
+    diag_wait(DIAG_FRAMES);
+    GX_SetCopyClear(COL_SKY, GX_MAX_Z24);
+#endif
 }
 
 /* ---- Scene pieces ----------------------------------------------------- */
