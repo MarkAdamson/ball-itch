@@ -49,6 +49,15 @@ void VIDEO_Flush(void);
 void VIDEO_ClearFrameBuffer(GXRModeObj *rmode, void *fb, u32 color);
 #define COLOR_BLACK 0x00800080
 #define COLOR_RED 0x4C544CFF
+#define COLOR_LIME 1
+#define COLOR_SILVER 2
+#define COLOR_BLUE 3
+#define COLOR_YELLOW 4
+#define COLOR_FUCHSIA 5
+#define COLOR_AQUA 6
+#define COLOR_PURPLE 7
+#define COLOR_WHITE 8
+#define COLOR_TEAL 9
 void VIDEO_WaitVSync(void);
 
 /* pad */

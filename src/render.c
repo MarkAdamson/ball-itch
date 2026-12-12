@@ -60,6 +60,48 @@ static const GXColor COL_HUD_BOOST = { 255, 170, 40, 255 };
 static const GXColor COL_HUD_PIP_ON = { 240, 190, 50, 255 };
 static const GXColor COL_HUD_PIP_OFF = { 0, 0, 0, 110 };
 
+/* ---- Boot diagnostic: progress colours for the first frame -------------
+ *
+ * Before each step of startup and of the first frame, the screen is painted a
+ * solid colour straight into the framebuffer (no GPU involved). If the program
+ * stops, the TV keeps the last colour, which says how far it got:
+ *
+ *   GREEN    video setup finished, stuck before the main loop starts
+ *   LIME     main loop reached, stuck reading the controller
+ *   SILVER   input read, stuck starting the first frame
+ *   BLUE     frame started, stuck in camera/projection setup or the ground
+ *   YELLOW   drawing the ground
+ *   FUCHSIA  drawing the stands
+ *   AQUA     drawing the hoops
+ *   PURPLE   drawing the player
+ *   WHITE    drawing the HUD
+ *   TEAL     presenting the finished frame
+ *
+ * After the first frame completes the marks switch off.
+ */
+#if BOOT_DIAG
+static int diag_active = 1;
+
+void render_diag_mark(int stage)
+{
+    static const u32 colors[DIAG_STAGE_COUNT] = {
+        COLOR_LIME, COLOR_SILVER, COLOR_BLUE, COLOR_YELLOW, COLOR_FUCHSIA,
+        COLOR_AQUA, COLOR_PURPLE, COLOR_WHITE, COLOR_TEAL
+    };
+
+    if (!diag_active || stage < 0 || stage >= DIAG_STAGE_COUNT)
+        return;
+    GX_DrawDone(); /* a hang in the previous step shows up here, before the new colour */
+    VIDEO_ClearFrameBuffer(rmode, xfb[0], colors[stage]);
+    VIDEO_Flush();
+}
+#else
+void render_diag_mark(int stage)
+{
+    (void)stage;
+}
+#endif
+
 /* ---- Small drawing helpers ------------------------------------------- */
 
 static inline void vtx(float x, float y, float z, GXColor c)
@@ -384,6 +426,7 @@ void render_frame(const SimWorld *w, const Camera *cam)
     guVector at = { cam->look.x, cam->look.y, cam->look.z };
     guVector up = { 0.0f, 1.0f, 0.0f };
 
+    render_diag_mark(DIAG_FRAME_START);
     GX_SetViewport(0, 0, rmode->fbWidth, rmode->efbHeight, 0, 1);
     guPerspective(proj, 62.0f, (f32)rmode->fbWidth / (f32)rmode->efbHeight, 0.3f, 400.0f);
     GX_LoadProjectionMtx(proj, GX_PERSPECTIVE);
@@ -391,11 +434,17 @@ void render_frame(const SimWorld *w, const Camera *cam)
     GX_LoadPosMtxImm(view, GX_PNMTX0);
     GX_SetColorUpdate(GX_TRUE);
 
+    render_diag_mark(DIAG_GROUND);
     draw_ground(w);
+    render_diag_mark(DIAG_STANDS);
     draw_stands();
+    render_diag_mark(DIAG_HOOPS);
     draw_hoops(w);
+    render_diag_mark(DIAG_PLAYER);
     draw_player(w, view);
+    render_diag_mark(DIAG_HUD);
     draw_hud(w);
+    render_diag_mark(DIAG_PRESENT);
 
     /* Present. Z mode must be on here so the copy clears the depth buffer. */
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
@@ -406,4 +455,7 @@ void render_frame(const SimWorld *w, const Camera *cam)
     VIDEO_SetNextFramebuffer(xfb[fb]);
     VIDEO_Flush();
     VIDEO_WaitVSync();
+#if BOOT_DIAG
+    diag_active = 0;
+#endif
 }

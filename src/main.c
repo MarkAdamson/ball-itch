@@ -66,6 +66,7 @@ int main(void)
     sim_init(&world);
     camera_snap(&cam, &world.p);
     last = gettime();
+    render_diag_mark(DIAG_LOOP_READY);
 
     for (;;) {
         u64 now;
@@ -83,6 +84,7 @@ int main(void)
         }
 
         in = read_input();
+        render_diag_mark(DIAG_INPUT_READ);
 
         /* Fixed-step simulation, decoupled from the display refresh. */
         now = gettime();
